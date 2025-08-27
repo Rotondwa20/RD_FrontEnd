@@ -11,6 +11,8 @@ import AdmimDashboard from '../src/adminDashboard/pages/AdminDashboard';
 import AddNewCar from './customerDashboard/CarOwner/AddNewCar';
 import Location from './customerDashboard/Location/Location';
 import ManageCars from './adminDashboard/pages/manageCars';
+import Maintenance from './adminDashboard/pages/Maintenance';
+import AddMaintenance from './adminDashboard/pages/AddMaintenance';
 
 function App() {
   return (
@@ -23,7 +25,9 @@ function App() {
       <Route path="/OwnerHome" element={<OwnerHome />} />
       <Route path="/AdminDashboard" element={<AdmimDashboard />} />
   <Route path="/ManageCars" element={<ManageCars />} />
+  <Route path="/Maintenance" element={<Maintenance />} />
       <Route path="/AddNewCar" element={<AddNewCar />} />
+      <Route path="/AddMaintenance" element={<AddMaintenance />} />
       <Route path="/Location" element={<Location />} />
       {/* Add other routes as needed */}
     </Routes>
