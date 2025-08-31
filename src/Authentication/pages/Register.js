@@ -1,176 +1,132 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import '../pagescss/Register.css';
-import { auth, db } from '../../Firebase/Firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import React, { useState } from "react";
+import axios from "axios";
+import "../pagescss/Register.css";
 
 function Register() {
-  const [name, setName] = useState('');
-  const [surname, setSurname] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [idNumber, setIdNumber] = useState('');
-  const [address, setAddress] = useState('');
-  const [role, setRole] = useState('renter');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [formData, setFormData] = useState({
+    username: "",
+    email: "",
+    password: "",
+    role: "CUSTOMER",
+  });
+
+  const [securityCode, setSecurityCode] = useState(""); 
+  const [showPopup, setShowPopup] = useState(false); 
+  const [message, setMessage] = useState("");
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  const handleRoleChange = (e) => {
+    const role = e.target.value;
+    setFormData({ ...formData, role });
+    setShowPopup(role === "ADMIN");
+    if (role !== "ADMIN") setSecurityCode("");
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
+    setMessage("");
 
     try {
-      // Create new user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
+      const response = await axios.post(
+  "http://localhost:8080/rideloopdb/users", // add /rideloopdb
+        formData,
+        {
+          params: { securityCode: formData.role === "ADMIN" ? securityCode : null },
+        }
+      );
 
-      // Add user info to Firestore database
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        name,
-        surname,
-        email,
-        phone,
-        idNumber,
-        address,
-        role, // default role fallback
-        createdAt: serverTimestamp(),
-      });
-
-      alert('Registration successful!');
-      navigate('/'); // Redirect to login or home after registration
-    } catch (err) {
-      console.error('Registration error:', err);
-      setError(err.message || 'An error occurred during registration');
+      if (response.status === 200 || response.status === 201) {
+        setMessage("Registration successful!");
+        setFormData({ username: "", email: "", password: "", role: "CUSTOMER" });
+        setSecurityCode("");
+        setShowPopup(false);
+      } else {
+        setMessage("Registration failed.");
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      setMessage(error.response?.data?.message || "Server error. Try again later.");
     }
-    
   };
 
   return (
     <div className="App">
       <form className="register-form" onSubmit={handleSubmit}>
         <h2 className="register-title">Register</h2>
-        {error && <p className="error-message">{error}</p>}
 
-        <div className="form-group">
-          <label className="register-label">Name</label>
+        {message && <p className="error-message">{message}</p>}
+
+        <div>
+          <label className="register-label">Username</label>
           <input
             type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter your name"
-            required
+            name="username"
             className="register-input"
+            value={formData.username}
+            onChange={handleChange}
+            placeholder="Enter username"
+            required
           />
         </div>
 
-        <div className="form-group">
-          <label className="register-label">Surname</label>
-          <input
-            type="text"
-            value={surname}
-            onChange={(e) => setSurname(e.target.value)}
-            placeholder="Enter your surname"
-            required
-            className="register-input"
-          />
-        </div>
-
-        <div className="form-group">
+        <div>
           <label className="register-label">Email</label>
           <input
             type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter your email"
-            required
+            name="email"
             className="register-input"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="Enter email"
+            required
           />
         </div>
 
-        <div className="form-group">
-          <label className="register-label">Phone Number</label>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Enter your phone number"
-            required
-            className="register-input"
-          />
-        </div>
-
-        <div className="form-group">
-          <label className="register-label">ID/License Number</label>
-          <input
-            type="text"
-            value={idNumber}
-            onChange={(e) => setIdNumber(e.target.value)}
-            placeholder="Enter your ID or license number"
-            required
-            className="register-input"
-          />
-        </div>
-
-        <div className="form-group">
-          <label className="register-label">Address</label>
-          <input
-            type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Enter your address"
-            required
-            className="register-input"
-          />
-        </div>
-
-        <div className="form-group">
-          <label className="register-label">User Role</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            required
-            className="register-input"
-          >
-            <option value="renter">Car Renter</option>
-            <option value="owner">Car Owner</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-
-        <div className="form-group">
+        <div>
           <label className="register-label">Password</label>
           <input
             type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            required
+            name="password"
             className="register-input"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="Enter password"
+            required
           />
         </div>
 
-        <div className="form-group">
-          <label className="register-label">Confirm Password</label>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirm your password"
-            required
+        <div>
+          <label className="register-label">Role</label>
+          <select
+            name="role"
             className="register-input"
-          />
+            value={formData.role}
+            onChange={handleRoleChange}
+          >
+            <option value="CUSTOMER">Customer</option>
+            <option value="ADMIN">Admin</option>
+          </select>
         </div>
 
-        <button type="submit" className="register-button">
+        {showPopup && (
+          <div style={{ marginTop: "15px" }}>
+            <label className="register-label">Admin Security Code</label>
+            <input
+              type="password"
+              className="register-input"
+              value={securityCode}
+              onChange={(e) => setSecurityCode(e.target.value)}
+              placeholder="Enter security code"
+              required
+            />
+          </div>
+        )}
+
+        <button type="submit" className="register-button" style={{ marginTop: "25px" }}>
           Register
         </button>
       </form>
